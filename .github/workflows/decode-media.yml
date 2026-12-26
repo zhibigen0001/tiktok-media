@@ -1,0 +1,37 @@
+name: decode-media
+on:
+  push:
+    paths:
+      - '**.b64'
+      - '**/*.b64'
+      - '**.part*'
+      - '**/*.part*'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode base64 media
+        run: |
+          set -e
+          cd 2026-12-27
+          if ls tamga.mp4.b64.part* >/dev/null 2>&1; then
+            cat $(ls tamga.mp4.b64.part* | sort) | base64 -d > tamga.mp4
+          elif [ -f tamga.mp4.b64 ]; then
+            base64 -d tamga.mp4.b64 > tamga.mp4
+          fi
+          if [ -f tamga-cover.jpg.b64 ]; then
+            base64 -d tamga-cover.jpg.b64 > tamga-cover.jpg
+          fi
+          ls -la
+          file tamga.mp4 tamga-cover.jpg || true
+      - name: Commit decoded files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add 2026-12-27/tamga.mp4 2026-12-27/tamga-cover.jpg
+          git commit -m "Decode media files" || exit 0
+          git push
